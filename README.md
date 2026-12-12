@@ -24,3 +24,17 @@ Exported Go is inference-only, has no import of this package, and is checked aga
 net.ExportGasScript("model.gas", "decide", true) // masked: params x0..xN float, m0..mK bool, returns best legal index
 ```
 The script uses [simple-gas-vm](https://github.com/rchen-dev/simple-gas-vm) floats, constant tables and arrays. It matches `Net.Forward` bit for bit on the same architecture (verified on all 4,854 sampled boards in `examples/gasvm`, a separate module so this package stays dependency-free). The tic-tac-toe net costs about 26k gas per move.
+
+## Optional: `train` helpers
+`nn` works on its own. The `train` package is a convenience for two-player turn-based games: implement `train.Game` and `train.State` (encode, legal moves, play, reward) and call `train.Train(game, net, train.DefaultConfig())`. It offers opponent mixing (random and older snapshots), optional teacher imitation, optional board symmetries (`train.Symmetric`), a reward baseline, and `train.Evaluate` to measure a policy against another.
+
+What we measured on tic-tac-toe (`go run ./examples/tictactoe`, a 9-64-9 net; wins out of 2000 games against random, ceiling from perfect play: 1936 as first, 1561 as second):
+
+| Recipe | Result |
+| --- | --- |
+| Self-play against random | beats random, but loses 485 of 1000 games to perfect play |
+| + older-snapshot opponents (default) | loses 318 of 1000 to perfect play |
+| + symmetry | beats random best (1955 / 1652) but loses every game to perfect play |
+| Teacher warm-up, then gentle self-play (lr 0.0005) | 1918 / 1623 wins, 0 losses to perfect play |
+
+Take-aways: a teacher or solver, when you can build one, is the strongest lever. Self-play alone learns to beat weak opponents and can stay exploitable. Symmetry is applied on-policy in self-play (acting and learning in the same transformed view); applying it only to the update biases the gradient.
