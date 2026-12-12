@@ -95,7 +95,9 @@ func main() {
 			fmt.Printf("ep %6d  vs random as X: %v   as O: %v\n", ep, x, o)
 		}
 	}
-	net.Save("ttt.json")
+	net.Save("ttt.json")                              // reloadable for more training
+	net.SaveBinary("ttt.bin")                         // compact weights
+	net.ExportGo("ttt_model.go", "main", "TicTacToe") // standalone inference code, no imports of nn
 }
 
 // eval plays greedy net vs uniform random; returns win/draw/loss %.

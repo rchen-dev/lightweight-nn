@@ -1,2 +1,4 @@
 *.json
+*.bin
+examples/**/ttt_model.go
 !go.mod
