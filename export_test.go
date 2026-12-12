@@ -2,9 +2,11 @@ package nn
 
 import (
 	"fmt"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -49,3 +51,20 @@ func main() { o := DemoForward([]float32{.5, -.25, 1}); fmt.Printf("%v %v", o[0]
 }
 
 func fmtPair(o []float32) string { return fmt.Sprintf("%v %v", o[0], o[1]) }
+
+func TestGasScriptShape(t *testing.T) {
+	n := New(2, 3, 4, 2)
+	src, err := n.GasScript("decide", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"w0 := [12]float{", "b1 := [2]float{", "entry decide(x0 float, x1 float, x2 float, m0 bool, m1 bool) int", "tanh(s)", "return best"} {
+		if !strings.Contains(src, want) {
+			t.Errorf("missing %q", want)
+		}
+	}
+	n.W[0][0] = float32(math.Inf(1))
+	if _, err := n.GasScript("decide", true); err == nil {
+		t.Fatal("expected error for non-finite weight")
+	}
+}

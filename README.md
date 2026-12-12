@@ -18,3 +18,9 @@ net.SaveBinary("m.bin")                       // compact weights; nn.LoadBinary 
 net.ExportGo("model.go", "mypkg", "MyGame")  // standalone file: MyGameForward(in) []float32, no deps
 ```
 Exported Go is inference-only, has no import of this package, and is checked against the net in `export_test.go`.
+
+## Run the net inside simple-gas-vm
+```go
+net.ExportGasScript("model.gas", "decide", true) // masked: params x0..xN float, m0..mK bool, returns best legal index
+```
+The script uses [simple-gas-vm](https://github.com/rchen-dev/simple-gas-vm) floats, constant tables and arrays. It matches `Net.Forward` bit for bit on the same architecture (verified on all 4,854 sampled boards in `examples/gasvm`, a separate module so this package stays dependency-free). The tic-tac-toe net costs about 26k gas per move.

@@ -97,6 +97,7 @@ func main() {
 	}
 	net.Save("ttt.json")                              // reloadable for more training
 	net.SaveBinary("ttt.bin")                         // compact weights
+	net.ExportGasScript("ttt.gas", "decide", true)    // simple-gas-vm script (float/tables); masked argmax
 	net.ExportGo("ttt_model.go", "main", "TicTacToe") // standalone inference code, no imports of nn
 }
 
