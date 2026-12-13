@@ -96,6 +96,71 @@ func TestMaskedArgmaxMatches(t *testing.T) {
 	}
 }
 
+// A script that runs GasTables through dense must match Forward exactly, with
+// two nets kept apart by their prefixes.
+func TestDenseTablesAreBitExact(t *testing.T) {
+	a, b := nn.New(11, 5, 16, 3), nn.New(12, 5, 1)
+	ta, err := a.GasTables("act")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tb, err := b.GasTables("val")
+	if err != nil {
+		t.Fatal(err)
+	}
+	src := ta + tb + `
+entry run(x0 float, x1 float, x2 float, x3 float, x4 float, pick int) float {
+	x := [5]float{}
+	x[0] = x0
+	x[1] = x1
+	x[2] = x2
+	x[3] = x3
+	x[4] = x4
+	h := [16]float{}
+	dense(h, act_w0, act_b0, x)
+	for i := 0; i < 16; i++ {
+		h[i] = tanh(h[i])
+	}
+	out := [3]float{}
+	dense(out, act_w1, act_b1, h)
+	v := [1]float{}
+	dense(v, val_w0, val_b0, x)
+	if pick == 3 {
+		return v[0]
+	}
+	return out[pick]
+}
+`
+	vm, err := gasvm.New(gasvm.Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := vm.Compile(src)
+	if err != nil {
+		t.Fatalf("compile: %v", err)
+	}
+	r := rand.New(rand.NewSource(4))
+	for k := 0; k < 200; k++ {
+		in := make([]float32, 5)
+		args := make([]gasvm.Value, 6)
+		for i := range in {
+			in[i] = float32(r.NormFloat64() * 2)
+			args[i] = gasvm.FloatValue(in[i])
+		}
+		want := append(append([]float32(nil), a.Forward(in)...), b.Forward(in)[0])
+		for pick, w := range want {
+			args[5] = gasvm.IntValue(int32(pick))
+			res, err := vm.Run(context.Background(), p, "run", 1<<30, args...)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got, _ := res.Value.Float32(); math.Float32bits(got) != math.Float32bits(w) {
+				t.Fatalf("output %d: got %v want %v", pick, got, w)
+			}
+		}
+	}
+}
+
 // TestTrainedTicTacToe uses the net saved by examples/tictactoe, if present.
 func TestTrainedTicTacToe(t *testing.T) {
 	n, err := nn.Load("../tictactoe/ttt.json")

@@ -54,7 +54,7 @@ func (n *Net) Forward(in []float32) []float32 {
 			row := w[o*len(x) : (o+1)*len(x)]
 			s := b[o]
 			for i, xi := range x {
-				s += row[i] * xi
+				s += float32(row[i] * xi)
 			}
 			if l < last {
 				s = tanh(s)

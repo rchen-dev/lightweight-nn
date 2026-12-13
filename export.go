@@ -80,7 +80,7 @@ func (n *Net) ExportGo(path, pkg, ident string) error {
 	fmt.Fprintf(&b, "func %sForward(in []float32) []float32 {\n\tx := in\n", ident)
 	last := len(n.W) - 1
 	for l := range n.W {
-		fmt.Fprintf(&b, "\t{\n\t\ty := make([]float32, %d)\n\t\tfor o := range y {\n\t\t\ts := %sB%d[o]\n\t\t\trow := %sW%d[o*%d : (o+1)*%d]\n\t\t\tfor i, xi := range x {\n\t\t\t\ts += row[i] * xi\n\t\t\t}\n",
+		fmt.Fprintf(&b, "\t{\n\t\ty := make([]float32, %d)\n\t\tfor o := range y {\n\t\t\ts := %sB%d[o]\n\t\t\trow := %sW%d[o*%d : (o+1)*%d]\n\t\t\tfor i, xi := range x {\n\t\t\t\ts += float32(row[i] * xi)\n\t\t\t}\n",
 			n.Sizes[l+1], lower(ident), l, lower(ident), l, n.Sizes[l], n.Sizes[l])
 		if l < last {
 			b.WriteString("\t\t\ts = float32(math.Tanh(float64(s)))\n")
